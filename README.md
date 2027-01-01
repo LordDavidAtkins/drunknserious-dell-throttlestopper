@@ -1,5 +1,7 @@
 # DrunkNseriouS' Dell Throttlestopper
 
+By **DrunkNseriouS**
+
 Fixes Dell computers stuck at **400MHz** on Ubuntu and Debian when the firmware cannot identify the power adapter.
 
 ## What it fixes
@@ -10,9 +12,20 @@ When a Dell cannot read the adapter's ID (broken centre pin, worn DC jack or thi
 2. Enable external throttling through **BD PROCHOT** (`MSR 0x1FC`, bit 0)
 3. Clamp the processor's speed request to **400MHz** (`MSR 0x774`)
 
-Linux's `intel_pstate` driver only checks the turbo lock when it loads, so clearing the lock is not enough. This tool clears all three, reloads the driver, then checks every second in case the firmware sets them again. It also raises the sustained power limit (PL1) to 25W.
+Linux's `intel_pstate` driver only checks the turbo lock when it loads, so clearing the lock is not enough. This tool clears all three, reloads the driver, then checks every second in case the firmware sets them again.
 
 It starts early in boot, so startup does not run at 400MHz.
+
+## DrunkNseriouS' permanent boost
+
+On top of the 400MHz fix, this raises the speed the processor holds under **constant load**, after short turbo bursts end:
+
+- Sustained power limit (PL1) goes from 15W to **25W**
+- The processor is told to favour higher clocks (EPP 64 instead of 128)
+
+The aim is about **+400MHz** sustained on an i5-10210U. The gain depends on your processor and cooling. Short turbo bursts (PL2) are left as they are.
+
+It is checked every second, so it stays on. That also means KDE or GNOME power saver modes have less effect.
 
 ## Requirements
 
@@ -22,14 +35,14 @@ It starts early in boot, so startup does not run at 400MHz.
 
 Tested on: Dell Inspiron 5490 AIO, Core i5-10210U, Ubuntu 26.04, kernel 7.0.
 
-The 25W limit suits that processor. If yours has a different power rating, change `PL1_WATTS` in `/usr/bin/dell-throttlestop`.
+The 25W limit suits 15W U-series processors that Intel allows to run at 25W. If yours has a different rating, change `PL1_WATTS` in `/usr/bin/dell-throttlestop`.
 
 ## Install
 
 Download the `.deb` from [Releases](https://github.com/LordDavidAtkins/drunknserious-dell-throttlestopper/releases), then run this in the same folder:
 
 ```bash
-sudo apt install ./drunknserious-dell-throttlestopper_v1.1.2.deb
+sudo apt install ./drunknserious-dell-throttlestopper_v1.1.3.deb
 ```
 
 Or double-click the file in your file manager and choose **Install**.
@@ -62,11 +75,12 @@ Reboot to restore the firmware's settings.
 
 ## Changes
 
-### 1.1.2
+### 1.1.3
 - Fixed a bug that stopped the script changing any settings
+- DrunkNseriouS' permanent boost now works and is documented in the script
 - Reloads `intel_pstate` so the kernel notices that turbo is unlocked
 - Starts early in boot instead of last
 - Fixed the installer enabling the wrong service name
-- Removed the direct write to hardware memory
+- Checks the chipset power limit looks valid before changing it
 
 Version 1.1.0 contains the bug above and should not be used.
